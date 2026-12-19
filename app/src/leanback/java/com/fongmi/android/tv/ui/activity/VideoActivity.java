@@ -1412,6 +1412,17 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     @Override
     public void onKeyCenter() {
+        // 官方 TV 质量清单要求「播放中方向键中心 = 暂停/恢复」，
+        // 同时控制栏不能只靠菜单键呼出——部分遥控器根本没有 MENU 键。
+        // 这里做成双通道：控制栏隐藏时先呼出，可见时才是播放/暂停。
+        if (isGone(mBinding.control.getRoot())) {
+            showControl(getFocus2());
+            return;
+        }
+        togglePlay();
+    }
+
+    private void togglePlay() {
         if (player().isPlaying()) onPaused();
         else if (player().isEmpty()) onRefresh();
         else onPlay();
@@ -1425,7 +1436,8 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     @Override
     public void onDoubleTap() {
-        if (isFullscreen()) onKeyCenter();
+        // 双击的语义是「直接暂停/恢复」，不该受控制栏显隐影响
+        if (isFullscreen()) togglePlay();
     }
 
     @Override
