@@ -44,16 +44,14 @@
             android:textSize="24sp" />
 
         <!--
-            HorizontalGridView 的 layout_height 必须给确定值：
-            wrap_content 在测量阶段拿不到行高，会量成 0，
-            导致顶栏子项全部挤在一起、工具图标被推出屏幕右边界。
-            width 用 wrap_content：标签栏只占自身宽度，
-            tabs 为空时自然塌陷，不让 weight 把站点名挤没。
+            高度用 wrap_content：配合代码里的 setRowHeight(WRAP_CONTENT)，
+            容器会收到标签自身的行高，与站点名、工具图标的垂直中心对齐。
+            写死 48dp 时容器比标签高，标签在容器内顶部对齐，视觉上就偏上了。
         -->
         <androidx.leanback.widget.HorizontalGridView
             android:id="@+id/tabs"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
             android:layout_weight="1"
             android:clipChildren="false"
