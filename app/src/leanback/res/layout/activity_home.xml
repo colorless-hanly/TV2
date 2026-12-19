@@ -47,8 +47,11 @@
             高度用 wrap_content：配合代码里的 setRowHeight(WRAP_CONTENT)，
             容器会收到标签自身的行高，与站点名、工具图标的垂直中心对齐。
             写死 48dp 时容器比标签高，标签在容器内顶部对齐，视觉上就偏上了。
+
+            两端的渐隐由 CustomTabsView 自己绘制：系统自带的 requiresFadingEdge
+            对 RecyclerView 系无效（强度取自 View 自身滚动，而滚动在 LayoutManager 里）。
         -->
-        <androidx.leanback.widget.HorizontalGridView
+        <com.fongmi.android.tv.ui.custom.CustomTabsView
             android:id="@+id/tabs"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
