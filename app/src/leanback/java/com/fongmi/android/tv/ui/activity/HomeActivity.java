@@ -529,8 +529,11 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
                 getHistory();
                 break;
             case SIZE:
+                // 分类面板也必须重建：它的卡片尺寸同样来自 Product.getSpec()，
+                // 而 TypeFragment 自己不监听 SIZE（现版本改尺寸后点播页网格不更新）。
                 getVideo();
                 getHistory(true);
+                rebuildTabs();
                 break;
         }
     }
