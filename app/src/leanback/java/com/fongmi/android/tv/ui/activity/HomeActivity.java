@@ -55,6 +55,7 @@ import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.base.FolderHost;
 import com.fongmi.android.tv.ui.fragment.FolderFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
@@ -83,7 +84,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapter.OnClickListener {
+public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapter.OnClickListener, FolderHost {
+
+    /**
+     * 推荐面板 adapter 的第 0 项是「更新推荐」标题，影片行从 1 开始，
+     * 所以「已在第一行」的判定值是 1 而不是 0。
+     */
+    private static final int FIRST_CONTENT_POSITION = 1;
 
     private ActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
@@ -94,6 +101,17 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private Clock mClock;
     private TypeAdapter mTypeAdapter;
     private int mTabIndex;
+    /**
+     * 重建标签时 setAdapter / setSelectedPosition 会触发 onChildViewHolderSelected，
+     * 那一次不是用户操作，不能把面板切到分类。用这个标志挡掉。
+     */
+    private boolean mRebuildingTabs;
+    /**
+     * 显式记录当前面板。不要用 panelRecommend.getVisibility() 判断：
+     * ProgressLayout 在 showProgress/showEmpty 时会把子系统里的内容 View 设为 INVISIBLE，
+     * 读可见性会在加载态下给出错误答案。
+     */
+    private boolean mShowRecommend = true;
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -131,6 +149,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         setTabsView();
         setViewModel();
         setAdapter();
+        showRecommend(true);
         rebuildTabs();
         initConfig();
         setTitle();
@@ -161,7 +180,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private boolean isRecommendPanel() {
-        return mBinding.panelRecommend.getVisibility() == View.VISIBLE;
+        return mShowRecommend;
     }
 
     /**
@@ -175,12 +194,50 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void showRecommend(boolean show) {
+        mShowRecommend = show;
         mBinding.panelRecommend.setVisibility(show ? View.VISIBLE : View.GONE);
         mBinding.panelCategory.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (show) {
+            // 从分类面板返回时把列表归位，否则下一次按返回会先吃掉一次「滚到顶」，
+            // 用户要按两次才退出。用 setSelectedPosition 而不是 scrollToPosition：
+            // 后者不保证同步更新 getSelectedPosition()，handleBack() 读的正是它。
+            mBinding.recommend.scrollToPosition(0);
+            if (mBinding.recommend.getAdapter() != null && mBinding.recommend.getAdapter().getItemCount() > 0) {
+                mBinding.recommend.setSelectedPosition(0);
+            }
+        }
     }
 
     private Result getResult() {
         return mResult == null ? Result.empty() : mResult;
+    }
+
+    private boolean isFilterVisible() {
+        List<Class> types = getResult().getTypes();
+        if (mTabIndex < 0 || mTabIndex >= types.size()) return false;
+        return types.get(mTabIndex).getFilter();
+    }
+
+    private void updateFilter() {
+        List<Class> types = getResult().getTypes();
+        if (mTabIndex < 0 || mTabIndex >= types.size()) return;
+        updateFilter(types.get(mTabIndex));
+    }
+
+    /**
+     * 必须同步 Class.filter：FolderFragment.toggleFilter() 只转发给 TypeFragment，
+     * 而 TypeAdapter 的筛选图标读的是 Class.filter。只调 toggleFilter 会让图标不刷新。
+     */
+    private void updateFilter(Class item) {
+        item.setFilter(!item.getFilter());
+        FolderFragment folder = getFolder(mTabIndex);
+        if (folder != null) folder.toggleFilter(item.getFilter());
+        if (mTypeAdapter != null) mTypeAdapter.notifyItemRangeChanged(mTabIndex, 1);
+    }
+
+    @Override
+    public void closeFilter() {
+        if (isFilterVisible()) updateFilter();
     }
 
     /**
@@ -202,6 +259,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void onTabSelected(int position) {
         List<Class> types = getResult().getTypes();
         if (position < 0 || position >= types.size()) return;
+        // 程序设置在布局阶段也会走到这里（GridLayoutManager 在 layout 后才 fire，
+        // mRebuildingTabs 那时已经复位），所以用「位置没变」来识别非用户操作。
+        // 代价是重复点同一个标签不会重新切面板——本来也不需要。
+        // 在推荐面板时，任何一次标签选中都是用户想进该分类（哪怕下标没变）。
+        // 已经在分类面板时，只有下标真的变了才切，避免重建布局的回调把面板重置。
+        if (!isRecommendPanel() && position == mTabIndex) return;
         mTabIndex = position;
         mBinding.pager.setCurrentItem(position, false);
         showRecommend(false);
@@ -226,10 +289,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             return;
         }
         if (mTabIndex >= types.size()) mTabIndex = 0;
+        mRebuildingTabs = true;
         setTabs();
         setPager();
         mBinding.pager.setCurrentItem(mTabIndex, false);
-        if (!isRecommendPanel()) mBinding.tabs.setSelectedPosition(mTabIndex);
+        mBinding.tabs.setSelectedPosition(mTabIndex);
+        mRebuildingTabs = false;
     }
 
     /**
@@ -556,11 +621,58 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (KeyUtil.isMenuKey(event)) showDialog();
+        // CustomVerticalGridView 在 ACTION_DOWN 就消费 KEYCODE_BACK，一旦让它先拿到，
+        // Activity 不会 startTracking，onBackInvoked 根本不会被调用。
+        // 所以必须在 Activity 层拦下来，按当前面板决定行为。
+        if (KeyUtil.isActionDown(event) && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (handleBack()) return true;
+        }
+        if (KeyUtil.isMenuKey(event)) {
+            handleMenu();
+            return true;
+        }
         if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.site) {
-            return mBinding.recommend.getChildAt(0) != null && mBinding.recommend.getChildAt(0).requestFocus();
+            if (isRecommendPanel()) return mBinding.recommend.getChildAt(0) != null && mBinding.recommend.getChildAt(0).requestFocus();
+            return mBinding.tabs.getVisibility() == View.VISIBLE && mBinding.tabs.requestFocus();
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private boolean handleBack() {
+        if (mPresenter.isDelete()) {
+            setHistoryDelete(false);
+            return true;
+        }
+        if (!isRecommendPanel()) {
+            FolderFragment folder = getFolder(mTabIndex);
+            if (folder != null && folder.canBack()) {
+                folder.goBack();
+                return true;
+            }
+            showRecommend(true);
+            mBinding.site.requestFocus();
+            return true;
+        }
+        if (mBinding.recommend.getSelectedPosition() > FIRST_CONTENT_POSITION) {
+            // scrollToPosition 只滚视图、不改 selectedPosition，handleBack 读的正是后者。
+            // 用 setSelectedPosition 才能真正把「已到第一行」这个状态落地，
+            // 否则用户要按两次返回才退出。
+            mBinding.recommend.setSelectedPosition(FIRST_CONTENT_POSITION);
+            return true;
+        }
+        if (PlaybackService.isRunning()) {
+            moveTaskToBack(true);
+            return true;
+        }
+        return false;
+    }
+
+    private void handleMenu() {
+        if (isRecommendPanel()) {
+            showDialog();
+            return;
+        }
+        updateFilter();
     }
 
     @Override
@@ -577,16 +689,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     protected void onBackInvoked() {
-        if (mBinding.progressLayout.isProgress()) {
-            showContent();
-        } else if (mPresenter.isDelete()) {
-            setHistoryDelete(false);
-        } else if (mBinding.recommend.getSelectedPosition() != 0) {
-            mBinding.recommend.scrollToPosition(0);
-        } else {
-            if (PlaybackService.isRunning()) moveTaskToBack(true);
-            else super.onBackInvoked();
-        }
+        // dispatchKeyEvent 已经处理了绝大多数情况；这里只是兜底，
+        // 避免分类面板内漏出的返回直接把页面 finish 掉。
+        if (!handleBack()) super.onBackInvoked();
     }
 
     @Override
