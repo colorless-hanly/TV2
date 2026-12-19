@@ -25,6 +25,12 @@ public class CustomTitleView extends AppCompatTextView {
     private Listener listener;
     private Animation flicker;
     private boolean coolDown;
+    /**
+     * 左右键快切站点。默认开启以保持既有行为；
+     * 首页把站点名放在标签栏左侧，快切会和「向右移动焦点」抢同一个键，
+     * 那里会关掉它，只保留确认键/菜单键的站点弹窗。
+     */
+    private boolean quickSwitch = true;
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -44,8 +50,14 @@ public class CustomTitleView extends AppCompatTextView {
         setOnClickListener(v -> listener.showDialog());
     }
 
+    public void setQuickSwitch(boolean quickSwitch) {
+        this.quickSwitch = quickSwitch;
+    }
+
     private boolean hasEvent(KeyEvent event) {
-        return !getHome().isEmpty() && (KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event) || (KeyUtil.isUpKey(event) && !coolDown));
+        if (getHome().isEmpty()) return false;
+        boolean sideways = quickSwitch && (KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event));
+        return sideways || (KeyUtil.isUpKey(event) && !coolDown);
     }
 
     @Override
@@ -64,8 +76,8 @@ public class CustomTitleView extends AppCompatTextView {
 
     private void onKeyDown(KeyEvent event) {
         if (KeyUtil.isActionDown(event) && KeyUtil.isUpKey(event)) onKeyUp();
-        else if (KeyUtil.isActionDown(event) && KeyUtil.isLeftKey(event)) listener.setSite(getSite(false));
-        else if (KeyUtil.isActionDown(event) && KeyUtil.isRightKey(event)) listener.setSite(getSite(true));
+        else if (quickSwitch && KeyUtil.isActionDown(event) && KeyUtil.isLeftKey(event)) listener.setSite(getSite(false));
+        else if (quickSwitch && KeyUtil.isActionDown(event) && KeyUtil.isRightKey(event)) listener.setSite(getSite(true));
     }
 
     private void onKeyUp() {

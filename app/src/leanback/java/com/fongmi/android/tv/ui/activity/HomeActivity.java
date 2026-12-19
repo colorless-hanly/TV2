@@ -160,6 +160,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     @Override
     protected void initEvent() {
         mBinding.site.setListener(this);
+        // 站点名紧挨在标签栏左边，左右键快切会和「向右移动焦点」抢同一个键，
+        // 顶栏导航会被卡在站点名上。快切关掉，换源走确认键/菜单键弹窗。
+        mBinding.site.setQuickSwitch(false);
         mBinding.recommend.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
