@@ -25,6 +25,7 @@ import com.fongmi.android.tv.databinding.ActivityVodBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.base.FolderHost;
 import com.fongmi.android.tv.ui.fragment.FolderFragment;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -34,7 +35,7 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.Optional;
 
-public class VodActivity extends BaseActivity implements TypeAdapter.OnClickListener {
+public class VodActivity extends BaseActivity implements TypeAdapter.OnClickListener, FolderHost {
 
     private ActivityVodBinding mBinding;
     private TypeAdapter mAdapter;
@@ -140,6 +141,7 @@ public class VodActivity extends BaseActivity implements TypeAdapter.OnClickList
         mAdapter.notifyItemRangeChanged(mAdapter.indexOf(item), 1);
     }
 
+    @Override
     public void closeFilter() {
         if (isFilterVisible()) updateFilter();
     }
