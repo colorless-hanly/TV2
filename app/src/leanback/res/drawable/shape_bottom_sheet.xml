@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 二级菜单（字幕 / 音轨 / 视轨 / 设置等）底板：与暗色影院风统一 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="@color/white_90" />
+    <solid android:color="@color/sheet_surface" />
 
     <corners
-        android:topLeftRadius="12dp"
-        android:topRightRadius="12dp" />
+        android:topLeftRadius="16dp"
+        android:topRightRadius="16dp" />
 
 </shape>

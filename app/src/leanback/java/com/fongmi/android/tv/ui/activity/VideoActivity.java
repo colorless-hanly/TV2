@@ -880,8 +880,9 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     private void hideControl() {
         mBinding.control.getRoot().setVisibility(View.GONE);
-        // 暂停时保留顶部信息栏，播放中才一并隐藏。
-        if (!isPaused()) mBinding.widget.info.getRoot().setVisibility(View.GONE);
+        // 与 showControl 对称：控制栏隐藏时信息栏一并隐藏。
+        // 暂停态由 onPlayingChanged 负责重新展示，不在此保留，否则播放中会残留。
+        mBinding.widget.info.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
     }
 

@@ -14,4 +14,7 @@
     <color name="scrim_top">#EB000000</color>
     <color name="scrim_controller">#E6000000</color>
 
+    <!-- 二级菜单底板 -->
+    <color name="sheet_surface">#F214171F</color>
+
 </resources>
