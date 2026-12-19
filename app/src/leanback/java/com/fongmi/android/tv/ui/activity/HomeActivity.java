@@ -385,12 +385,25 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void onItemClick(Func item) {
-        if (item.getResId() == R.string.home_vod) VodActivity.start(this, mResult);
+        if (item.getResId() == R.string.home_vod) openVod();
         else if (item.getResId() == R.string.home_live) LiveActivity.start(this);
         else if (item.getResId() == R.string.home_keep) KeepActivity.start(this);
         else if (item.getResId() == R.string.home_push) PushActivity.start(this);
         else if (item.getResId() == R.string.home_search) SearchActivity.start(this);
         else if (item.getResId() == R.string.home_setting) SettingActivity.start(this);
+    }
+
+    /**
+     * 首页数据还没回来时 Result 里没有分类，VodActivity.start() 会静默返回，
+     * 表现成「点了点播没反应」。这里先判空并给出提示，无数据时顺带重试一次。
+     */
+    private void openVod() {
+        if (mResult != null && !mResult.getTypes().isEmpty()) {
+            VodActivity.start(this, mResult);
+            return;
+        }
+        Notify.show(R.string.home_vod_empty);
+        getVideo();
     }
 
     @Override
