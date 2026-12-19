@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    播放页控制栏底板：从底部向上淡出的渐变，替换原来的一块纯黑。
+    angle=90 表示渐变沿「下 → 上」推进（0 度是左到右，逆时针增加）。
+    底部保持 #E6000000 的深度：按钮和进度条压在任意画面上都要清晰，
+    浅了在亮画面上会糊成一片；顶部淡到全透明，让视频画面和底板自然衔接，
+    不再有一条生硬的黑边。
+    中段用 centerColor 把「深色」多托住一会儿，而不是一路线性衰减：
+    底部那排按钮和进度条正好落在这一段，纯线性会让它们压在半透明上，
+    遇到亮画面（雪地、白墙）仍然会发虚。到了接近顶部才快速淡出。
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="@color/scrim_controller" />
-
-    <corners
-        android:topLeftRadius="16dp"
-        android:topRightRadius="16dp" />
+    <gradient
+        android:angle="90"
+        android:centerColor="#B3000000"
+        android:centerY="0.45"
+        android:endColor="@color/transparent"
+        android:startColor="@color/scrim_controller"
+        android:type="linear" />
 
 </shape>
