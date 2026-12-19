@@ -102,11 +102,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private TypeAdapter mTypeAdapter;
     private int mTabIndex;
     /**
-     * 重建标签时 setAdapter / setSelectedPosition 会触发 onChildViewHolderSelected，
-     * 那一次不是用户操作，不能把面板切到分类。用这个标志挡掉。
-     */
-    private boolean mRebuildingTabs;
-    /**
      * 显式记录当前面板。不要用 panelRecommend.getVisibility() 判断：
      * ProgressLayout 在 showProgress/showEmpty 时会把子系统里的内容 View 设为 INVISIBLE，
      * 读可见性会在加载态下给出错误答案。
@@ -256,21 +251,16 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     /**
-     * 标签焦点变化即切分类。这个监听只在 initEvent() 注册一次；
-     * setTabs() 每次重建 adapter 不会重复注册（否则切站点后监听过半）。
+     * 只记住标签位置，不切面板。
+     * <p>
+     * 用选中回调切面板在 TV 上不成立：Leanback 会在标签栏获得焦点时自动选中
+     * 第一项，那一下会把首页从推荐面板顶走；而重建 adapter 又会在布局阶段
+     * 再触发一次。真正表示「我要这个分类」的是确认键，那走 onItemClick(Class)。
      */
     private void onTabSelected(int position) {
         List<Class> types = getResult().getTypes();
         if (position < 0 || position >= types.size()) return;
-        // 程序设置在布局阶段也会走到这里（GridLayoutManager 在 layout 后才 fire，
-        // mRebuildingTabs 那时已经复位），所以用「位置没变」来识别非用户操作。
-        // 代价是重复点同一个标签不会重新切面板——本来也不需要。
-        // 在推荐面板时，任何一次标签选中都是用户想进该分类（哪怕下标没变）。
-        // 已经在分类面板时，只有下标真的变了才切，避免重建布局的回调把面板重置。
-        if (!isRecommendPanel() && position == mTabIndex) return;
-        mTabIndex = position;
         mBinding.pager.setCurrentItem(position, false);
-        showRecommend(false);
     }
 
     private void setPager() {
@@ -292,12 +282,13 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             return;
         }
         if (mTabIndex >= types.size()) mTabIndex = 0;
-        mRebuildingTabs = true;
+        boolean wasRecommend = isRecommendPanel();
         setTabs();
         setPager();
         mBinding.pager.setCurrentItem(mTabIndex, false);
-        mBinding.tabs.setSelectedPosition(mTabIndex);
-        mRebuildingTabs = false;
+        // 不主动 setSelectedPosition：那会触发 onTabSelected，把首页从推荐面板
+        // 顶到分类面板。标签栏保持未选中，用户按键时由 Leanback 自己选中。
+        if (wasRecommend) showRecommend(true);
     }
 
     /**
@@ -314,6 +305,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void onItemClick(Class item) {
+        // 确认键选中的才是用户要进的分类。
+        int index = getResult().getTypes().indexOf(item);
+        if (index >= 0) mTabIndex = index;
+        mBinding.pager.setCurrentItem(mTabIndex, false);
         showRecommend(false);
     }
 
@@ -534,9 +529,14 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             case SIZE:
                 // 分类面板也必须重建：它的卡片尺寸同样来自 Product.getSpec()，
                 // 而 TypeFragment 自己不监听 SIZE（现版本改尺寸后点播页网格不更新）。
-                getVideo();
+                //
+                // 注意顺序：getVideo() 会先把 mResult 置空再异步请求，
+                // 紧跟其后的 rebuildTabs() 会读到空 types，把内容区清空。
+                // 所以这里只重建布局，数据刷新交给 getVideo() 的回调
+                // （observe 里已经调了 rebuildTabs()）。
                 getHistory(true);
                 rebuildTabs();
+                getVideo();
                 break;
         }
     }
@@ -637,9 +637,11 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             handleMenu();
             return true;
         }
-        if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.site) {
-            if (isRecommendPanel()) return mBinding.recommend.getChildAt(0) != null && mBinding.recommend.getChildAt(0).requestFocus();
-            return mBinding.tabs.getVisibility() == View.VISIBLE && mBinding.tabs.requestFocus();
+        if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event)) {
+            if (getCurrentFocus() == mBinding.site) {
+                if (isRecommendPanel()) return mBinding.recommend.getChildAt(0) != null && mBinding.recommend.getChildAt(0).requestFocus();
+                return mBinding.tabs.getVisibility() == View.VISIBLE && mBinding.tabs.requestFocus();
+            }
         }
         return super.dispatchKeyEvent(event);
     }
