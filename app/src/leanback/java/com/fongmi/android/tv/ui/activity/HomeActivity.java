@@ -206,7 +206,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(R.string.home_history);
         mAdapter.add(R.string.home_recommend);
     }
 
@@ -269,6 +268,11 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void addVideo(Result result) {
+        // 首页数据为空（源挂了或返回空列表）：走空态，不要停在转圈。
+        if (result.getList().isEmpty()) {
+            mBinding.progressLayout.showEmpty();
+            return;
+        }
         Style style = result.getStyle(getHome().getStyle());
         if (style.isList()) mAdapter.addAll(mAdapter.size(), result.getList());
         else addGrid(result.getList(), style);
@@ -297,15 +301,26 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         getHistory(false);
     }
 
+    /**
+     * 历史区是「标题 + 影片行」成对出现的两行。
+     * 无历史时两行都不渲染，不能留一个空标题（验收标准里明确要求）。
+     */
     private void getHistory(boolean renew) {
         List<History> items = History.get();
-        int historyIndex = getHistoryIndex();
-        int recommendIndex = getRecommendIndex();
-        boolean exist = recommendIndex - historyIndex == 2;
         if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        if ((items.isEmpty() && exist) || (renew && exist)) mAdapter.removeItems(historyIndex, 1);
-        if ((!items.isEmpty() && !exist) || (renew && exist)) mAdapter.add(historyIndex, new ListRow(mHistoryAdapter));
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
+        boolean exist = hasHistorySection();
+        if (items.isEmpty()) {
+            if (exist) mAdapter.removeItems(0, 2);
+            return;
+        }
+        if (exist) return;
+        mAdapter.add(0, R.string.home_history);
+        mAdapter.add(1, new ListRow(mHistoryAdapter));
+    }
+
+    private boolean hasHistorySection() {
+        return mAdapter.size() > 0 && Integer.valueOf(R.string.home_history).equals(mAdapter.get(0));
     }
 
     private void setHistoryDelete(boolean delete) {
@@ -314,14 +329,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void clearHistory() {
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        if (hasHistorySection()) mAdapter.removeItems(0, 2);
         History.delete(VodConfig.getCid());
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
-    }
-
-    private int getHistoryIndex() {
-        return mAdapter.indexOf(R.string.home_history) + 1;
     }
 
     private int getRecommendIndex() {
@@ -424,7 +435,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     public void onItemDelete(History item) {
         mHistoryAdapter.remove(item.delete());
         if (mHistoryAdapter.size() > 0) return;
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        if (hasHistorySection()) mAdapter.removeItems(0, 2);
         mPresenter.setDelete(false);
     }
 
