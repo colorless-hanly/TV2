@@ -17,6 +17,9 @@ import androidx.leanback.widget.FocusHighlight;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.leanback.widget.ListRow;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.leanback.widget.OnChildViewHolderSelectedListener;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
@@ -30,6 +33,7 @@ import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Cache;
+import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Result;
@@ -49,7 +53,9 @@ import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.DLNARendererService;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
+import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.fragment.FolderFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
 import com.fongmi.android.tv.ui.custom.CustomTitleView;
@@ -77,7 +83,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, HistoryPresenter.OnClickListener {
+public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapter.OnClickListener {
 
     private ActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
@@ -86,6 +92,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private SiteViewModel mViewModel;
     private Result mResult;
     private Clock mClock;
+    private TypeAdapter mTypeAdapter;
+    private int mTabIndex;
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -123,6 +131,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         setTabsView();
         setViewModel();
         setAdapter();
+        rebuildTabs();
         initConfig();
         setTitle();
         setLogo();
@@ -136,6 +145,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
                 if (mPresenter.isDelete()) setHistoryDelete(false);
+            }
+        });
+        mBinding.tabs.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
+            @Override
+            public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
+                onTabSelected(position);
             }
         });
         mBinding.toolSearch.setOnClickListener(v -> SearchActivity.start(this));
@@ -162,6 +177,83 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void showRecommend(boolean show) {
         mBinding.panelRecommend.setVisibility(show ? View.VISIBLE : View.GONE);
         mBinding.panelCategory.setVisibility(show ? View.GONE : View.VISIBLE);
+    }
+
+    private Result getResult() {
+        return mResult == null ? Result.empty() : mResult;
+    }
+
+    /**
+     * 标签栏只装分类，不含「推荐」虚拟项——推荐面板由 showRecommend() 控制，
+     * 与 pager 的 position 无关，这样 pager position 就等于 types 下标。
+     */
+    private void setTabs() {
+        List<Class> types = getResult().getTypes();
+        mTypeAdapter = new TypeAdapter(this);
+        mBinding.tabs.setAdapter(mTypeAdapter);
+        mTypeAdapter.addAll(types);
+        mBinding.tabs.setVisibility(types.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * 标签焦点变化即切分类。这个监听只在 initEvent() 注册一次；
+     * setTabs() 每次重建 adapter 不会重复注册（否则切站点后监听过半）。
+     */
+    private void onTabSelected(int position) {
+        List<Class> types = getResult().getTypes();
+        if (position < 0 || position >= types.size()) return;
+        mTabIndex = position;
+        mBinding.pager.setCurrentItem(position, false);
+        showRecommend(false);
+    }
+
+    private void setPager() {
+        mBinding.pager.setAdapter(new PageAdapter(getSupportFragmentManager()));
+    }
+
+    /**
+     * 站点切换或首次加载后重建标签与 pager，并保留当前分类位置。
+     * mTabIndex 越界时必须夹回 0，否则换到分类更少的站点会 IndexOutOfBounds。
+     */
+    private void rebuildTabs() {
+        List<Class> types = getResult().getTypes();
+        if (types.isEmpty()) {
+            mTabIndex = 0;
+            mBinding.pager.setAdapter(null);
+            mBinding.tabs.setAdapter(null);
+            mBinding.tabs.setVisibility(View.GONE);
+            showRecommend(true);
+            return;
+        }
+        if (mTabIndex >= types.size()) mTabIndex = 0;
+        setTabs();
+        setPager();
+        mBinding.pager.setCurrentItem(mTabIndex, false);
+        if (!isRecommendPanel()) mBinding.tabs.setSelectedPosition(mTabIndex);
+    }
+
+    /**
+     * 取当前分类的 FolderFragment。不要用 instantiateItem：那会顺手创建
+     * 一个尚未存在的 Fragment，提前触发一次 categoryContent 请求。
+     * 只在该位置已经有实例时返回，没有就让调用方跳过。
+     */
+    private FolderFragment getFolder(int position) {
+        List<Class> types = getResult().getTypes();
+        if (position < 0 || position >= types.size()) return null;
+        Object item = mBinding.pager.getAdapter() == null ? null : mBinding.pager.getAdapter().instantiateItem(mBinding.pager, position);
+        return item instanceof FolderFragment folder ? folder : null;
+    }
+
+    @Override
+    public void onItemClick(Class item) {
+        showRecommend(false);
+    }
+
+    @Override
+    public void onRefresh(Class item) {
+        // CustomTypeView 在「上键」触发；语义定为刷新该分类
+        FolderFragment folder = getFolder(mTabIndex);
+        if (folder != null) folder.onRefresh();
     }
 
     private void checkAction(Intent intent) {
@@ -201,6 +293,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             mAdapter.remove("progress");
             addVideo(mResult = result);
             Cache.clear().put(result);
+            rebuildTabs();
         });
     }
 
@@ -506,5 +599,30 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         Source.get().exit();
         Server.get().stop();
         super.onDestroy();
+    }
+
+    class PageAdapter extends FragmentStatePagerAdapter {
+
+        public PageAdapter(@NonNull FragmentManager fm) {
+            super(fm);
+        }
+
+        @NonNull
+        @Override
+        public Fragment getItem(int position) {
+            Class type = getResult().getTypes().get(position);
+            return FolderFragment.newInstance(getHome().getKey(), type);
+        }
+
+        @Override
+        public int getCount() {
+            return getResult().getTypes().size();
+        }
+
+        @Override
+        public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object) {
+            // 与 VodActivity 一致的刻意取舍：不回收 Fragment，
+            // 避免切分类时重新发起 categoryContent 请求。
+        }
     }
 }

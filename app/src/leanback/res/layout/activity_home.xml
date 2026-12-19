@@ -47,11 +47,14 @@
             HorizontalGridView 的 layout_height 必须给确定值：
             wrap_content 在测量阶段拿不到行高，会量成 0，
             导致顶栏子项全部挤在一起、工具图标被推出屏幕右边界。
+            width 用 wrap_content：标签栏只占自身宽度，
+            tabs 为空时自然塌陷，不让 weight 把站点名挤没。
         -->
         <androidx.leanback.widget.HorizontalGridView
             android:id="@+id/tabs"
             android:layout_width="0dp"
             android:layout_height="48dp"
+            android:layout_marginEnd="16dp"
             android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
