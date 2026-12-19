@@ -6,6 +6,7 @@ import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogDohBinding;
 import com.fongmi.android.tv.impl.DohCallback;
 import com.fongmi.android.tv.ui.adapter.DohAdapter;
@@ -55,6 +56,8 @@ public class DohDialog implements DohAdapter.OnClickListener {
         params.width = (int) (ResUtil.getScreenWidth() * 0.4f);
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
+        // 弹窗圆角由窗口背景决定，Material 的 shapeAppearance 在 ThemeOverlay 下不生效
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.shape_dialog_rounded);
         dialog.show();
     }
 

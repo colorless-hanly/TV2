@@ -6,6 +6,7 @@ import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -39,6 +40,8 @@ public class WebDialog {
         params.width = (int) (ResUtil.getScreenWidth() * 0.8f);
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
+        // 弹窗圆角由窗口背景决定，Material 的 shapeAppearance 在 ThemeOverlay 下不生效
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.shape_dialog_rounded);
         dialog.show();
     }
 }

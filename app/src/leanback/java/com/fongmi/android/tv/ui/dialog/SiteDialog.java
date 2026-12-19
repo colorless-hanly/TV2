@@ -104,6 +104,8 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
         params.width = (int) (ResUtil.getScreenWidth() * getWidth());
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
+        // 弹窗圆角由窗口背景决定，Material 的 shapeAppearance 在 ThemeOverlay 下不生效
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.shape_dialog_rounded);
         dialog.show();
     }
 

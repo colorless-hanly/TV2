@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.databinding.DialogBufferBinding;
 import com.fongmi.android.tv.impl.BufferCallback;
@@ -35,6 +36,8 @@ public class BufferDialog {
 
     private void initDialog() {
         dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        // 弹窗圆角由窗口背景决定，Material 的 shapeAppearance 在 ThemeOverlay 下不生效
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.shape_dialog_rounded);
         dialog.show();
     }
 

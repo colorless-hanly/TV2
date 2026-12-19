@@ -79,6 +79,8 @@ public class ConfigDialog implements DialogInterface.OnDismissListener {
         params.width = (int) (ResUtil.getScreenWidth() * 0.55f);
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
+        // 圆角由窗口背景决定，Material 主题的 shapeAppearance 在 ThemeOverlay 下不生效。
+        dialog.getWindow().setBackgroundDrawableResource(R.drawable.shape_dialog_rounded);
         dialog.setOnDismissListener(this);
         dialog.show();
     }
