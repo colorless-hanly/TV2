@@ -58,7 +58,7 @@
             android:clipToPadding="false"
             android:visibility="gone"
             app:focusOutEnd="true"
-            app:focusOutFront="false" />
+            app:focusOutFront="true" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/toolSearch"
