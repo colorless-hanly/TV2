@@ -161,7 +161,7 @@ public class PlayerManager implements ParseCallback {
     }
 
     public String getSizeText() {
-        return (getVideoWidth() == 0 && getVideoHeight() == 0) ? "" : getVideoWidth() + " x " + getVideoHeight();
+        return (getVideoWidth() == 0 && getVideoHeight() == 0) ? "" : getVideoWidth() + " × " + getVideoHeight();
     }
 
     public String getSpeedText() {

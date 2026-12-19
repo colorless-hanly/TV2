@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 覆盖 main 的黄色选中态：Leanback 统一使用主色蓝，与焦点描边同一套强调色。
+     只作用于 leanback 源集，mobile 版仍使用 main 中的定义。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/blue_400" android:state_activated="true" />
+    <item android:color="@color/blue_400" android:state_selected="true" />
+    <item android:color="@color/blue_400" android:state_checked="true" />
+    <item android:color="@color/white" />
+</selector>

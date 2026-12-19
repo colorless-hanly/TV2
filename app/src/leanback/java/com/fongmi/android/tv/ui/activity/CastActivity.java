@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.os.IBinder;
 import android.view.KeyEvent;
 import android.view.View;
@@ -106,7 +107,7 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
     protected void initView(Bundle savedInstanceState) {
         super.initView(savedInstanceState);
         bindService(new Intent(this, DLNARendererService.class), mRendererConnection, Context.BIND_AUTO_CREATE);
-        mClock = Clock.create(mBinding.widget.clock);
+        mClock = Clock.create(mBinding.widget.info.clock);
         mKeyDown = CustomKeyDownVod.create(this);
         mKeyDown.setFull(true);
         mR1 = this::hideControl;
@@ -150,8 +151,8 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
     private void setAction(Intent intent) {
         mAction = intent.getParcelableExtra(CastAction.KEY_EXTRA);
         if (mAction == null) return;
-        mBinding.widget.title.setText(getName());
-        mBinding.widget.title.setSelected(true);
+        mBinding.widget.info.title.setText(getName());
+        mBinding.widget.info.title.setSelected(true);
         resetMedia();
         start();
     }
@@ -207,7 +208,7 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
     }
 
     private void onChoose() {
-        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.title.getText());
+        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.info.title.getText());
         setRedirect(true);
     }
 
@@ -253,14 +254,25 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
     }
 
     private void showInfo() {
-        mBinding.widget.top.setVisibility(View.VISIBLE);
+        mBinding.widget.info.getRoot().setVisibility(View.VISIBLE);
         mBinding.widget.center.setVisibility(View.VISIBLE);
         mBinding.widget.duration.setText(player().getDurationTime());
         mBinding.widget.position.setText(player().getPositionTime(0));
+        updateSize();
+    }
+
+    /**
+     * 写入当前分辨率。尺寸未知时隐藏胶囊，避免出现空框。
+     */
+    private void updateSize() {
+        String text = player().getSizeText();
+        boolean visible = !TextUtils.isEmpty(text);
+        mBinding.widget.info.size.setText(text);
+        mBinding.widget.info.size.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void hideInfo() {
-        mBinding.widget.top.setVisibility(View.GONE);
+        mBinding.widget.info.getRoot().setVisibility(View.GONE);
         mBinding.widget.center.setVisibility(View.GONE);
     }
 
@@ -302,7 +314,7 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
     }
 
     private MediaMetadata buildMetadata() {
-        return PlayerManager.buildMetadata(mBinding.widget.title.getText().toString(), "", "");
+        return PlayerManager.buildMetadata(mBinding.widget.info.title.getText().toString(), "", "");
     }
 
     private void onPaused() {
@@ -389,15 +401,15 @@ public class CastActivity extends PlaybackActivity implements CustomKeyDownVod.L
         CastAction next = mRenderer != null ? mRenderer.consumeNext() : null;
         if (next == null) return;
         mAction = next;
-        mBinding.widget.title.setText(getName());
-        mBinding.widget.title.setSelected(true);
+        mBinding.widget.info.title.setText(getName());
+        mBinding.widget.info.title.setSelected(true);
         resetMedia();
         start();
     }
 
     @Override
     protected void onSizeChanged(VideoSize size) {
-        mBinding.widget.size.setText(player().getSizeText());
+        updateSize();
     }
 
     @Override

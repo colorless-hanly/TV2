@@ -2,9 +2,13 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="@color/grey_800" />
+    <solid android:color="@color/surface_focused" />
 
-    <corners android:radius="4dp" />
+    <corners android:radius="8dp" />
+
+    <stroke
+        android:width="2dp"
+        android:color="@color/focus_ring" />
 
     <padding
         android:bottom="8dp"

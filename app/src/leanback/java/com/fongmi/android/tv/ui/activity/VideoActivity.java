@@ -262,7 +262,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     protected void initView(Bundle savedInstanceState) {
         super.initView(savedInstanceState);
         mFrameParams = mBinding.video.getLayoutParams();
-        mClock = Clock.create(mBinding.widget.clock);
+        mClock = Clock.create(mBinding.widget.info.clock);
         mKeyDown = CustomKeyDownVod.create(this);
         mObserveDetail = this::setDetail;
         mObservePlayer = this::setPlayer;
@@ -475,9 +475,12 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     private void getPlayer(Flag flag, Episode episode) {
-        mBinding.widget.title.setText(getString(R.string.detail_title, mBinding.name.getText(), episode.getName()));
+        mBinding.widget.info.title.setText(getString(R.string.detail_title, mBinding.name.getText(), episode.getName()));
+        mBinding.widget.info.title.setSelected(true);
+        // 先清空上一集的分辨率，等新视频上报尺寸后再显示，避免残留。
+        mBinding.widget.info.size.setText("");
+        mBinding.widget.info.size.setVisibility(View.GONE);
         mViewModel.playerContent(getKey(), flag.getFlag(), episode.getUrl());
-        mBinding.widget.title.setSelected(true);
         updateHistory(episode);
         showProgress();
     }
@@ -790,7 +793,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     private void onChoose() {
-        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.title.getText());
+        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.info.title.getText());
         setRedirect(true);
     }
 
@@ -844,25 +847,41 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
     }
 
     private void showInfo() {
-        mBinding.widget.top.setVisibility(View.VISIBLE);
+        mBinding.widget.info.getRoot().setVisibility(View.VISIBLE);
         mBinding.widget.center.setVisibility(View.VISIBLE);
         mBinding.widget.duration.setText(player().getDurationTime());
         mBinding.widget.position.setText(player().getPositionTime(0));
+        updateSize();
     }
 
     private void hideInfo() {
-        mBinding.widget.top.setVisibility(View.GONE);
+        mBinding.widget.info.getRoot().setVisibility(View.GONE);
         mBinding.widget.center.setVisibility(View.GONE);
+    }
+
+    /**
+     * 写入当前分辨率。尺寸未知时隐藏胶囊，避免出现空框。
+     */
+    private void updateSize() {
+        String text = player().getSizeText();
+        boolean visible = !TextUtils.isEmpty(text);
+        mBinding.widget.info.size.setText(text);
+        mBinding.widget.info.size.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
     private void showControl(View view) {
         mBinding.control.getRoot().setVisibility(View.VISIBLE);
+        // 控制栏可见时同时展示顶部信息栏，按菜单键即可看到名称与分辨率。
+        mBinding.widget.info.getRoot().setVisibility(View.VISIBLE);
+        updateSize();
         view.requestFocus();
         setR1Callback();
     }
 
     private void hideControl() {
         mBinding.control.getRoot().setVisibility(View.GONE);
+        // 暂停时保留顶部信息栏，播放中才一并隐藏。
+        if (!isPaused()) mBinding.widget.info.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
     }
 
@@ -997,7 +1016,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
         if (id) mHistory.replace(getHistoryKey());
         if (name) mHistory.setVodName(item.getName());
         if (name) mBinding.name.setText(item.getName());
-        if (name) mBinding.widget.title.setText(item.getName());
+        if (name) mBinding.widget.info.title.setText(item.getName());
         updateFlag(getFlag(), item.getFlags());
         if (pic) setArtwork(item.getPic());
         if (pic || name) setMetadata();
@@ -1109,7 +1128,7 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     @Override
     protected void onSizeChanged(VideoSize size) {
-        mBinding.widget.size.setText(player().getSizeText());
+        updateSize();
     }
 
     @Override

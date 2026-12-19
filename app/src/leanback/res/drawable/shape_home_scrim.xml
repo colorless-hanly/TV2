@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页整体压暗：壁纸由用户配置，此处只叠加一层柔和暗色，
+     保证白色标题与功能键在浅色壁纸上依然清晰，不遮挡壁纸本身。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <gradient
+        android:angle="270"
+        android:centerColor="#66070A10"
+        android:endColor="#CC07080D"
+        android:startColor="#B3070A10"
+        android:type="linear" />
+
+</shape>

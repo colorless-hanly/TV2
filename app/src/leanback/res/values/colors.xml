@@ -4,4 +4,14 @@
     <color name="primaryDark">@color/black</color>
     <color name="accent">@color/blue_500</color>
 
+    <!-- 暗色影院风：焦点与表面层级 -->
+    <color name="focus_ring">@color/blue_500</color>
+    <color name="surface">#CC14171F</color>
+    <color name="surface_focused">#E61B1F2A</color>
+    <color name="accent_fill">#2B2196F3</color>
+
+    <!-- 播放页遮罩：保证文字在任意画面上可读 -->
+    <color name="scrim_top">#EB000000</color>
+    <color name="scrim_controller">#E6000000</color>
+
 </resources>

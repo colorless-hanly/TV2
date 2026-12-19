@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -154,7 +155,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
     @Override
     protected void initView(Bundle savedInstanceState) {
         super.initView(savedInstanceState);
-        mClock = Clock.create(mBinding.widget.clock);
+        mClock = Clock.create(mBinding.widget.info.clock);
         mKeyDown = CustomKeyDownLive.create(this);
         mObserveEpg = this::setEpg;
         mObserveUrl = this::start;
@@ -420,7 +421,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
     }
 
     private void onChoose() {
-        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.title.getText());
+        PlayerHelper.choose(this, player().getUrl(), player().getHeaders(), player().isVod(), player().getPosition(), mBinding.widget.info.title.getText());
         setRedirect(true);
     }
 
@@ -514,7 +515,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
 
     @Override
     protected void onSizeChanged(VideoSize size) {
-        mBinding.widget.size.setText(player().getSizeText());
+        updateSize();
     }
 
     @Override
@@ -561,15 +562,26 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
 
     private void showControl(View view) {
         mBinding.control.getRoot().setVisibility(View.VISIBLE);
-        mBinding.widget.top.setVisibility(View.VISIBLE);
+        mBinding.widget.info.getRoot().setVisibility(View.VISIBLE);
+        updateSize();
         App.post(view::requestFocus, 25);
         setR1Callback();
         hideInfo();
     }
 
+    /**
+     * 写入当前分辨率。尺寸未知时隐藏胶囊，避免出现空框。
+     */
+    private void updateSize() {
+        String text = player().getSizeText();
+        boolean visible = !TextUtils.isEmpty(text);
+        mBinding.widget.info.size.setText(text);
+        mBinding.widget.info.size.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
     private void hideControl() {
         mBinding.control.getRoot().setVisibility(View.GONE);
-        mBinding.widget.top.setVisibility(View.GONE);
+        mBinding.widget.info.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
     }
 
@@ -663,7 +675,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         if (item.isSelected()) {
             fetch(item);
         } else if (mChannel.hasCatchup() || mChannel.isRtsp()) {
-            mBinding.widget.title.setText(getString(R.string.detail_title, mChannel.getShow(), item.getTitle()));
+            mBinding.widget.info.title.setText(getString(R.string.detail_title, mChannel.getShow(), item.getTitle()));
             Notify.show(getString(R.string.play_ready, item.getTitle()));
             setActivated(item);
             fetch(item);
@@ -697,10 +709,10 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         mBinding.widget.play.setText("");
         mBinding.widget.name.setMaxEms(48);
         mChannel.loadLogo(mBinding.widget.logo);
-        mBinding.widget.title.setSelected(true);
+        mBinding.widget.info.title.setSelected(true);
         mBinding.widget.line.setText(mChannel.getLine());
         mBinding.widget.name.setText(mChannel.getShow());
-        mBinding.widget.title.setText(mChannel.getShow());
+        mBinding.widget.info.title.setText(mChannel.getShow());
         mBinding.control.action.line.setText(mChannel.getLine());
         mBinding.widget.number.setText(mChannel.getNumber());
         mBinding.widget.line.setVisibility(mChannel.getLineVisible());
@@ -712,7 +724,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
         EpgData data = epg.getEpgData();
         boolean hasTitle = !data.getTitle().isEmpty();
         mEpgDataAdapter.addAll(epg.getList());
-        if (hasTitle) mBinding.widget.title.setText(getString(R.string.detail_title, mChannel.getShow(), data.getTitle()));
+        if (hasTitle) mBinding.widget.info.title.setText(getString(R.string.detail_title, mChannel.getShow(), data.getTitle()));
         mBinding.widget.name.setMaxEms(hasTitle ? 12 : 48);
         mBinding.widget.play.setText(data.format());
         setWidth(epg);
@@ -747,7 +759,7 @@ public class LiveActivity extends PlaybackActivity implements GroupAdapter.OnCli
 
     private void resetAdapter() {
         mBinding.control.action.line.setVisibility(View.GONE);
-        mBinding.widget.title.setText("");
+        mBinding.widget.info.title.setText("");
         mEpgDataAdapter.clear();
         mChannelAdapter.clear();
         mGroupAdapter.clear();
