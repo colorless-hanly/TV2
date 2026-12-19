@@ -59,7 +59,9 @@ public class CustomVerticalGridView extends VerticalGridView {
     }
 
     public void hideHeader() {
-        if (views != null) for (View view : views) view.setVisibility(View.GONE);
+        // 用 INVISIBLE 而非 GONE：GONE 会让 View 完全退出布局，
+        // 下方内容整体上跳，破坏 TV 端最关键的「焦点稳定」。
+        if (views != null) for (View view : views) view.setVisibility(View.INVISIBLE);
     }
 
     public void showHeader() {

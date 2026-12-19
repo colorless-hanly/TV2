@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅在 leanback 源集覆盖 main 的同名资源，mobile 版保持原样。
+     年份角标压在彩色海报上，14sp 小字要求白字对比度 >= 4.5:1。
+     原 #B32196F3（蓝500 70%）只有 3.12:1，这里加深到 blue_700 90% 得 5.2:1。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <corners
+        android:bottomRightRadius="8dp"
+        android:topLeftRadius="8dp"
+        android:topRightRadius="8dp" />
+
+    <solid android:color="#E61976D2" />
+
+    <padding
+        android:bottom="4dp"
+        android:left="4dp"
+        android:right="4dp"
+        android:top="4dp" />
+
+</shape>

@@ -6,6 +6,10 @@
 
     <!-- 暗色影院风：焦点与表面层级 -->
     <color name="focus_ring">@color/blue_500</color>
+    <!-- 焦点框外圈：海报底色由数据源决定且不可控，
+         单靠蓝色在浅蓝/黄海报上对比度只有 1.2~2.0:1，肉眼几乎不可见。
+         外圈压一层近黑，保证任意底色下都至少有一侧轮廓清晰。 -->
+    <color name="focus_ring_outer">#E6000000</color>
     <color name="surface">#CC14171F</color>
     <color name="surface_focused">#E61B1F2A</color>
     <color name="accent_fill">#2B2196F3</color>

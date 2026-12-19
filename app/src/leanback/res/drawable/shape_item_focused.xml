@@ -1,19 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
+<!-- 功能键/分类标签焦点态：双层描边，理由同 shape_vod_focused。
+     底色为表面色，蓝描边本身可辨，外圈黑保证叠在亮色壁纸上时仍有轮廓。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <solid android:color="@color/surface_focused" />
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_focused" />
+            <corners android:radius="8dp" />
+            <stroke
+                android:width="3dp"
+                android:color="@color/focus_ring_outer" />
+        </shape>
+    </item>
 
-    <corners android:radius="8dp" />
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="7dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/focus_ring" />
+        </shape>
+    </item>
 
+    <!-- 内边距放在 layer-list 上，保证文字与描边留出呼吸空间 -->
     <padding
         android:bottom="8dp"
         android:left="12dp"
         android:right="12dp"
         android:top="8dp" />
 
-    <stroke
-        android:width="2dp"
-        android:color="@color/focus_ring" />
-
-</shape>
+</layer-list>

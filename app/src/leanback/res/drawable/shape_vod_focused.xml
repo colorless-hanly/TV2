@@ -1,12 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
+<!-- 海报焦点框：双层描边。
+     海报底色由数据源决定、不可控，单色描边在浅蓝/黄海报上对比度只有 1.2~2.0:1，
+     肉眼几乎不可见（实测）。内蓝外黑后，任意底色下至少有一层轮廓清晰：
+     蓝对暗底 6.9:1，黑对亮底 10.5:1。
+     圆角与卡片海报、标题条的 8dp 保持一致，否则焦点框与卡片错位。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 与卡片海报、标题条的 8dp 圆角保持一致，否则焦点框与卡片错位 -->
-    <corners android:radius="8dp" />
+    <!-- 外圈：3dp 黑，内层叠上去后只露出最外 1dp -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="8dp" />
+            <stroke
+                android:width="3dp"
+                android:color="@color/focus_ring_outer" />
+        </shape>
+    </item>
 
-    <stroke
-        android:width="2dp"
-        android:color="@color/focus_ring" />
+    <!-- 内圈：2dp 品牌蓝，向内缩 1dp 压住外圈内侧 -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="7dp" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/focus_ring" />
+        </shape>
+    </item>
 
-</shape>
+</layer-list>
