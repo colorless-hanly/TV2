@@ -15,8 +15,9 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.fongmi.android.tv"
-        minSdk 24
+        // 改为 .api23 后缀，可与官方包 com.fongmi.android.tv 共存安装。
+        applicationId "com.fongmi.android.tv.api23"
+        minSdk 23
         //noinspection ExpiredTargetSdkVersion
         targetSdk 28
         versionCode 541
@@ -53,11 +54,15 @@ android {
     }
 
     signingConfigs {
-        release {
-            storeFile file(localProps['storeFile'])
-            keyAlias localProps['keyAlias']
-            keyPassword localProps['storePassword']
-            storePassword localProps['storePassword']
+        // 仅当 local.properties 提供了完整签名信息时才启用 release 签名，
+        // 否则跳过，避免未配置签名时配置阶段直接失败（此时 release 产物未签名）。
+        if (localProps['storeFile'] && localProps['keyAlias'] && localProps['storePassword']) {
+            release {
+                storeFile file(localProps['storeFile'])
+                keyAlias localProps['keyAlias']
+                keyPassword localProps['storePassword']
+                storePassword localProps['storePassword']
+            }
         }
     }
 
@@ -65,7 +70,9 @@ android {
         release {
             minifyEnabled = true
             shrinkResources = true
-            signingConfig = signingConfigs.release
+            if (signingConfigs.findByName('release') != null) {
+                signingConfig = signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules-media.pro'
         }
     }
@@ -96,12 +103,14 @@ android {
 }
 
 androidComponents {
-    onVariants(selector().withBuildType('release')) { variant ->
+    // release 保持原命名；debug 输出带 api23 标识，便于与官方包区分。
+    onVariants(selector().all()) { variant ->
         def flavors = variant.productFlavors.collectEntries { [(it.first): it.second] }
         def mode = flavors['mode'] ?: 'mode'
         def abi = flavors['abi'] ?: 'abi'
+        def suffix = variant.buildType == 'release' ? '' : '-api23-debug'
         variant.outputs.each { output ->
-            output.outputFileName.set("${mode}-${abi}.apk")
+            output.outputFileName.set("${mode}-${abi}${suffix}.apk")
         }
     }
 }

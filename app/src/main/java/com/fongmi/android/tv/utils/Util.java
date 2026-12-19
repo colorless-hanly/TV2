@@ -118,10 +118,19 @@ public class Util {
         }
     }
 
+    /**
+     * 解析 HTML 富文本。带 flags 的重载是 API 24+，低版本回退到旧重载。
+     */
+    @SuppressWarnings("deprecation")
+    public static String html(String text) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) return Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY).toString();
+        return Html.fromHtml(text).toString();
+    }
+
     public static String clean(String text) {
         if (!text.contains("<")) return text;
         StringBuilder sb = new StringBuilder();
-        text = Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY).toString().replace("\u00A0", " ").replace("\u3000", " ");
+        text = html(text).replace("\u00A0", " ").replace("\u3000", " ");
         for (String line : text.split("\\r?\\n")) sb.append(line.trim()).append("\n");
         return substring(sb.toString()).trim();
     }

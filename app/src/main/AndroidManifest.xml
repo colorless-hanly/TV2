@@ -3,6 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="ScopedStorage">
 
+    <!-- 以下库声明 minSdk 24，此处放宽到 23 以便在 Android 6.0(API 23) 上安装。
+         这些库在 API 23 上是按需加载的：Python 源、迅雷下载、tvbus 协议若不可用，
+         异常会被上层捕获降级，不影响主界面与常规播放。 -->
+    <uses-sdk tools:overrideLibrary="com.chaquo.python.runtime,com.fongmi.chaquo,com.fongmi.hook,com.ghost.thunder,com.tvbus.engine" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

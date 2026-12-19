@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.WindowManager;
@@ -194,7 +195,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
     }
 
     private void closePiP() {
-        if (!isInPictureInPictureMode()) return;
+        // 画中画需要 API 24，低版本不存在该状态。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode()) return;
         detach();
         finish();
     }

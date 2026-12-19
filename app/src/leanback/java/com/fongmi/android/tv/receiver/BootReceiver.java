@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 
@@ -19,6 +20,8 @@ public class BootReceiver extends BroadcastReceiver {
     }
 
     private void registerCallback() {
+        // registerDefaultNetworkCallback 需要 API 24；低版本直接跳过，不影响开机自启。
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
         ((ConnectivityManager) App.get().getSystemService(Context.CONNECTIVITY_SERVICE)).registerDefaultNetworkCallback(new Callback());
     }
 
