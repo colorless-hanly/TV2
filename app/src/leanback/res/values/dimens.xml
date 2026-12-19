@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        内容区左右安全边距（单边）。
+        布局统一引用此值，不再散落魔法数字。
+
+        改动此值时必须同步 Product.SCREEN_PADDING_DP：
+        卡片、剧集按钮的宽度都是按「屏宽 − 两边边距 − 行间距」计算的，
+        两处不一致会导致网格与标题条错位。
+    -->
+    <dimen name="content_padding">24dp</dimen>
+
+</resources>

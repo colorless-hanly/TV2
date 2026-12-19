@@ -11,7 +11,7 @@
         android:layout_height="match_parent"
         android:animateLayoutChanges="true"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/content_padding">
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/render"

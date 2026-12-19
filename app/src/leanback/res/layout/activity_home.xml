@@ -14,9 +14,9 @@
         android:animateLayoutChanges="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
+        android:paddingStart="@dimen/content_padding"
         android:paddingTop="24dp"
-        android:paddingEnd="24dp"
+        android:paddingEnd="@dimen/content_padding"
         android:paddingBottom="8dp">
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -60,9 +60,9 @@
             android:layout_height="match_parent"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingStart="24dp"
+            android:paddingStart="@dimen/content_padding"
             android:paddingTop="8dp"
-            android:paddingEnd="24dp"
+            android:paddingEnd="@dimen/content_padding"
             android:paddingBottom="24dp"
             app:focusOutEnd="true"
             app:focusOutFront="true" />

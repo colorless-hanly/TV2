@@ -16,9 +16,9 @@
             android:layout_height="match_parent"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingStart="24dp"
+            android:paddingStart="@dimen/content_padding"
             android:paddingTop="16dp"
-            android:paddingEnd="24dp"
+            android:paddingEnd="@dimen/content_padding"
             android:paddingBottom="24dp"
             app:focusOutEnd="true"
             app:focusOutFront="true" />

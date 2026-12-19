@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.databinding.AdapterPartBinding;
 import com.fongmi.android.tv.utils.ResUtil;
 
@@ -22,7 +23,7 @@ public class PartAdapter extends RecyclerView.Adapter<PartAdapter.ViewHolder> {
     public PartAdapter(OnClickListener listener) {
         mListener = listener;
         mItems = new ArrayList<>();
-        maxWidth = ResUtil.getScreenWidth() - ResUtil.dp2px(48);
+        maxWidth = ResUtil.getScreenWidth() - Product.getScreenPadding();
     }
 
     public void addAll(List<String> items) {

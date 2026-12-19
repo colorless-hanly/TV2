@@ -11,9 +11,9 @@
         android:layout_height="wrap_content"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="24dp"
+        android:paddingStart="@dimen/content_padding"
         android:paddingTop="24dp"
-        android:paddingEnd="24dp"
+        android:paddingEnd="@dimen/content_padding"
         app:focusOutEnd="false"
         app:focusOutFront="false" />
 
