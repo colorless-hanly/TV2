@@ -331,22 +331,61 @@ mBinding.getRoot().setBackground(blurredDrawable);
 | `HomeActivity` | 打开站点切换弹窗 | 无法换源/换站点 |
 | `SearchActivity` | 打开站点选择（搜索范围） | 无法限定搜索源 |
 | `VodActivity` | 切换分类筛选面板 | 无法使用筛选 |
-| `VideoActivity` | 呼出播放控制栏 | **无法暂停/调进度/切集** |
-
-第四条最致命：**菜单键是播放页控制栏的唯一呼出方式**
-（`dispatchKeyEvent` 里 `isMenuKey → onToggle()`）。
-小米/多数国产电视遥控器有菜单键，但 Apple TV、部分 Sony/Philips 遥控器没有。
+| `VideoActivity` | 呼出播放控制栏 | 见下方更正 |
 
 **建议**（按优先级）：
 
-1. **播放页必须双通道**：`KEYCODE_DPAD_CENTER` 在控制栏隐藏时呼出控制栏
-   （现在 `onKeyCenter()` 只有全屏时走 `onToggle()`，非全屏无效），
-   这是官方明确要求的「方向键中心 = 暂停/恢复」。
+1. ~~播放页必须双通道~~ → **✅ 已完成**（见下方更正）
 2. **首页换源**：已有 `SiteDialog`，把它挂到功能区一个「换源」按钮上，
    与菜单键并存。功能区已有 6 个键，加第 7 个成本可控。
 3. 搜索/筛选页：长按确认键作为替代入口（官方推荐的兼容做法）。
 
-**成本**：中。改动 `VideoActivity.onKeyCenter()` 风险低且收益最大，建议优先。
+---
+
+#### ⚠️ 更正：播放页并非「只能用菜单键」
+
+初稿写「菜单键是播放页控制栏的唯一呼出方式」，这个判断**不准确**。
+逐行核查 `VideoActivity.dispatchKeyEvent()` 与 `CustomKeyDownVod` 后确认：
+
+```java
+// dispatchKeyEvent 第 1359 行：控制栏隐藏时，方向键全部交给 mKeyDown 处理
+if (isFullscreen() && isGone(control) && mKeyDown.hasEvent(event) && service() != null)
+    return mKeyDown.onKeyDown(event);
+
+// CustomKeyDownVod：下键抬起 -> listener.onKeyDown()
+// VideoActivity.onKeyDown() -> showControl(getFocus2())
+```
+
+也就是说 **下方向键同样能呼出控制栏**。菜单键不是唯一入口。
+
+但确实存在一个真实缺陷：**确认键（OK/DPAD_CENTER）在控制栏隐藏时
+直接切换播放/暂停，且不显示任何 UI**（实测确认）。
+后果是用户按 OK 暂停后，屏幕上没有任何控制栏，无法调进度或切集——
+此时只能再去试下方向键或菜单键，而后者在部分遥控器上并不存在。
+
+**已实施修复**（`87fa645ef`）：
+
+```java
+public void onKeyCenter() {
+    // 控制栏隐藏时先呼出，可见时才是播放/暂停
+    if (isGone(mBinding.control.getRoot())) {
+        showControl(getFocus2());
+        return;
+    }
+    togglePlay();
+}
+```
+
+同时把原 `onKeyCenter()` 里的播放/暂停逻辑抽成 `togglePlay()`，
+并让 `onDoubleTap()` 改为直接调它——双击的语义是「立即暂停」，
+不该因为控制栏隐藏就变成「呼出控制栏」。
+
+**验证结果**（模拟器 1920×1080）：
+- 控制栏隐藏 → 按 OK → 控制栏与顶部信息栏一同出现，**未误触发暂停** ✅
+- 控制栏可见且按钮获焦 → 按 OK → 按钮正常响应（常规焦点行为，无回归）✅
+- 双击 → 直接暂停/恢复，不受控制栏显隐影响 ✅
+
+**仍待处理**：首页/搜索/点播三处菜单键入口（上表前三条），尚未做替代通道。
 
 ---
 
@@ -488,15 +527,21 @@ Kodi 默认：单击 10s、连击 30s、连击窗口 750ms，且 OSD 上显示
 
 P0-2 + 魔数抽常量。改完后必须在真机上验证网格不错位。
 
+### 第二批补：播放页确认键双通道 —— ✅ 已完成（`87fa645ef`）
+
+`onKeyCenter()` 改为「控制栏隐藏时先呼出，可见时才是播放/暂停」，
+`onDoubleTap()` 改走独立的 `togglePlay()`。已在模拟器验证无回归。
+
 ### 第三批：布局结构与续播体验（中等风险）
 
-L-4（标题栏）、L-6b 第 1 条（播放页确认键双通道）、L-7（设置分组）、
-L-8（收藏页列数）、E-1（进度条）、E-5（退出回详情页）。
+L-4（标题栏）、L-7（设置分组）、L-8（收藏页列数）、E-1（进度条）、
+E-5（退出回详情页）。
 
 ### 第四批：需要单独设计与回归
 
-L-5（模糊背景）、L-6（控制栏分层）、L-6b 第 2/3 条、E-2（自动下一集）、
-E-3（已看标记）、E-4（骨架屏）、E-6（快进反馈）。
+L-5（模糊背景）、L-6（控制栏分层）、L-6b 第 2/3 条（首页/搜索/点播的
+菜单键替代通道）、E-2（自动下一集）、E-3（已看标记）、E-4（骨架屏）、
+E-6（快进反馈）。
 
 ### 已移出待办
 
