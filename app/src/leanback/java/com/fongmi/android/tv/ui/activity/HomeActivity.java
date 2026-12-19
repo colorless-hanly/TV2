@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,7 +31,6 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Cache;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Func;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
@@ -54,7 +54,6 @@ import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
 import com.fongmi.android.tv.ui.custom.CustomTitleView;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
-import com.fongmi.android.tv.ui.presenter.FuncPresenter;
 import com.fongmi.android.tv.ui.presenter.HeaderPresenter;
 import com.fongmi.android.tv.ui.presenter.HistoryPresenter;
 import com.fongmi.android.tv.ui.presenter.ProgressPresenter;
@@ -78,11 +77,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener {
+public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, HistoryPresenter.OnClickListener {
 
     private ActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
-    private ArrayObjectAdapter mFuncAdapter;
     private ArrayObjectAdapter mAdapter;
     private HistoryPresenter mPresenter;
     private SiteViewModel mViewModel;
@@ -122,23 +120,48 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         DLNARendererService.start(this);
         Updater.create().start(this);
         setRecyclerView();
+        setTabsView();
         setViewModel();
         setAdapter();
         initConfig();
         setTitle();
         setLogo();
+        setTools();
     }
 
     @Override
     protected void initEvent() {
-        mBinding.title.setListener(this);
-        mBinding.recycler.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
+        mBinding.site.setListener(this);
+        mBinding.recommend.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                mBinding.toolbar.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
                 if (mPresenter.isDelete()) setHistoryDelete(false);
             }
         });
+        mBinding.toolSearch.setOnClickListener(v -> SearchActivity.start(this));
+        mBinding.toolLive.setOnClickListener(v -> LiveActivity.start(this));
+        mBinding.toolKeep.setOnClickListener(v -> KeepActivity.start(this));
+        mBinding.toolPush.setOnClickListener(v -> PushActivity.start(this));
+        mBinding.toolSetting.setOnClickListener(v -> SettingActivity.start(this));
+    }
+
+    private boolean isRecommendPanel() {
+        return mBinding.panelRecommend.getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * HorizontalGridView 默认会把行高撑满父容器，在顶栏里会把 toolbar 拉成整屏。
+     * VodActivity 对分类标签栏也做了同样处理（setRowHeight(WRAP_CONTENT)）。
+     */
+    @SuppressLint("RestrictedApi")
+    private void setTabsView() {
+        mBinding.tabs.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        mBinding.tabs.setHorizontalSpacing(ResUtil.dp2px(8));
+    }
+
+    private void showRecommend(boolean show) {
+        mBinding.panelRecommend.setVisibility(show ? View.VISIBLE : View.GONE);
+        mBinding.panelCategory.setVisibility(show ? View.GONE : View.VISIBLE);
     }
 
     private void checkAction(Intent intent) {
@@ -167,10 +190,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         selector.addPresenter(String.class, new ProgressPresenter());
         selector.addPresenter(Vod.class, new VodPresenter(this, Style.list()));
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
-        selector.addPresenter(ListRow.class, new CustomRowPresenter(16), FuncPresenter.class);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16, FocusHighlight.ZOOM_FACTOR_SMALL, HorizontalGridView.FOCUS_SCROLL_ALIGNED), HistoryPresenter.class);
-        mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
-        mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
+        mBinding.recommend.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
+        mBinding.recommend.setVerticalSpacing(ResUtil.dp2px(16));
     }
 
     private void setViewModel() {
@@ -184,7 +206,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
         mAdapter.add(R.string.home_history);
         mAdapter.add(R.string.home_recommend);
     }
@@ -192,7 +213,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void setTitle() {
         List<String> items = Arrays.asList(getHome().getName(), getConfig().getName(), getString(R.string.app_name));
         Optional<String> optional = items.stream().filter(s -> !TextUtils.isEmpty(s)).findFirst();
-        optional.ifPresent(s -> mBinding.title.setText(s));
+        optional.ifPresent(s -> mBinding.site.setText(s));
     }
 
     private void initConfig() {
@@ -232,9 +253,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void setFocus() {
-        mBinding.title.setSelected(true);
-        App.post(() -> mBinding.title.setFocusable(true), 500);
-        if (!mBinding.title.hasFocus()) mBinding.recycler.requestFocus();
+        mBinding.site.setSelected(true);
+        App.post(() -> mBinding.site.setFocusable(true), 500);
+        if (!mBinding.site.hasFocus()) mBinding.recommend.requestFocus();
     }
 
     private void getVideo() {
@@ -264,15 +285,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         mAdapter.addAll(mAdapter.size(), rows);
     }
 
-    private void setFunc() {
-        List<Func> items = new ArrayList<>();
-        items.add(Func.create(R.string.home_vod));
-        if (LiveConfig.hasUrl()) items.add(Func.create(R.string.home_live));
-        items.add(Func.create(R.string.home_search));
-        items.add(Func.create(R.string.home_keep));
-        items.add(Func.create(R.string.home_push));
-        items.add(Func.create(R.string.home_setting));
-        mFuncAdapter.setItems(items, new BaseDiffCallback<Func>());
+    /**
+     * 直播图标的显隐依赖 LiveConfig 异步加载的结果，
+     * 不能只在 initView() 判断一次。
+     */
+    private void setTools() {
+        mBinding.toolLive.setVisibility(LiveConfig.hasUrl() ? View.VISIBLE : View.GONE);
     }
 
     private void getHistory() {
@@ -323,7 +341,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
                 setLogo();
                 break;
             case COMMON:
-                setFunc();
+                setTools();
                 break;
             case BOOT:
                 LiveActivity.start(this);
@@ -384,29 +402,6 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     @Override
-    public void onItemClick(Func item) {
-        if (item.getResId() == R.string.home_vod) openVod();
-        else if (item.getResId() == R.string.home_live) LiveActivity.start(this);
-        else if (item.getResId() == R.string.home_keep) KeepActivity.start(this);
-        else if (item.getResId() == R.string.home_push) PushActivity.start(this);
-        else if (item.getResId() == R.string.home_search) SearchActivity.start(this);
-        else if (item.getResId() == R.string.home_setting) SettingActivity.start(this);
-    }
-
-    /**
-     * 首页数据还没回来时 Result 里没有分类，VodActivity.start() 会静默返回，
-     * 表现成「点了点播没反应」。这里先判空并给出提示，无数据时顺带重试一次。
-     */
-    private void openVod() {
-        if (mResult != null && !mResult.getTypes().isEmpty()) {
-            VodActivity.start(this, mResult);
-            return;
-        }
-        Notify.show(R.string.home_vod_empty);
-        getVideo();
-    }
-
-    @Override
     public void onItemClick(Vod item) {
         if (item.isAction()) mViewModel.action(getHome().getKey(), item.getAction());
         else if (getHome().isIndex()) CollectActivity.start(this, item.getName());
@@ -458,7 +453,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (KeyUtil.isMenuKey(event)) showDialog();
-        if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return mBinding.recycler.getChildAt(0).requestFocus();
+        if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.site) {
+            return mBinding.recommend.getChildAt(0) != null && mBinding.recommend.getChildAt(0).requestFocus();
+        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -480,8 +477,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             showContent();
         } else if (mPresenter.isDelete()) {
             setHistoryDelete(false);
-        } else if (mBinding.recycler.getSelectedPosition() != 0) {
-            mBinding.recycler.scrollToPosition(0);
+        } else if (mBinding.recommend.getSelectedPosition() != 0) {
+            mBinding.recommend.scrollToPosition(0);
         } else {
             if (PlaybackService.isRunning()) moveTaskToBack(true);
             else super.onBackInvoked();
