@@ -1412,13 +1412,9 @@ public class VideoActivity extends PlaybackActivity implements CustomKeyDownVod.
 
     @Override
     public void onKeyCenter() {
-        // 官方 TV 质量清单要求「播放中方向键中心 = 暂停/恢复」，
-        // 同时控制栏不能只靠菜单键呼出——部分遥控器根本没有 MENU 键。
-        // 这里做成双通道：控制栏隐藏时先呼出，可见时才是播放/暂停。
-        if (isGone(mBinding.control.getRoot())) {
-            showControl(getFocus2());
-            return;
-        }
+        // 确认键就是暂停/恢复，不因控制栏是否可见而改变——这是用户在遥控器上
+        // 最直觉的一个键，先弹一个控制栏再要求按第二次，等于这个键不生效。
+        // 控制栏仍可由方向键呼出（onKeyUp/onKeyDown），所以不需要确认键兼职。
         togglePlay();
     }
 
