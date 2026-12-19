@@ -19,10 +19,25 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
 
     private final OnClickListener mListener;
     private final List<Class> mItems;
+    /**
+     * 当前内容对应的分类下标。-1 表示没有分类被选中（首页停在推荐面板上）。
+     * 焦点离开标签栏后，靠 setActivated 保留这个标记，
+     * 否则用户分不清下面显示的是哪个分类。
+     */
+    private int mCurrent = -1;
 
     public TypeAdapter(OnClickListener listener) {
         mListener = listener;
         mItems = new ArrayList<>();
+    }
+
+    public void setCurrent(int position) {
+        if (mCurrent == position) return;
+        int previous = mCurrent;
+        mCurrent = position;
+        // 只刷这两个位置，避免整表重建导致焦点跳动。
+        if (previous >= 0) notifyItemChanged(previous);
+        if (position >= 0) notifyItemChanged(position);
     }
 
     public void addAll(List<Class> items) {
@@ -58,6 +73,8 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
         holder.binding.text.setCompoundDrawablesWithIntrinsicBounds(0, 0, getIcon(item), 0);
         holder.binding.text.setListener(() -> mListener.onRefresh(item));
         holder.binding.getRoot().setOnClickListener(v -> mListener.onItemClick(item));
+        // 选中态与焦点态是两回事：焦点走了之后还要能看出内容属于哪个分类。
+        holder.binding.getRoot().setActivated(position == mCurrent);
     }
 
     private int getIcon(Class item) {

@@ -26,12 +26,25 @@ public class FolderFragment extends BaseFragment {
     private Class mType;
 
     public static FolderFragment newInstance(String key, Class type) {
+        return newInstance(key, type, true);
+    }
+
+    /**
+     * @param hideHeader 见 TypeFragment.newInstance 的同名参数。
+     *                   首页顶栏常驻，传 false。
+     */
+    public static FolderFragment newInstance(String key, Class type, boolean hideHeader) {
         Bundle args = new Bundle();
         args.putString("key", key);
         args.putParcelable("type", type);
+        args.putBoolean("hideHeader", hideHeader);
         FolderFragment fragment = new FolderFragment();
         fragment.setArguments(args);
         return fragment;
+    }
+
+    private boolean isHideHeader() {
+        return getArguments().getBoolean("hideHeader", true);
     }
 
     private String getKey() {
@@ -54,7 +67,7 @@ public class FolderFragment extends BaseFragment {
     @Override
     protected void initView() {
         mType = getType();
-        getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder())).commit();
+        getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder(), isHideHeader())).commit();
     }
 
     private HashMap<String, String> getExtend() {
@@ -64,7 +77,7 @@ public class FolderFragment extends BaseFragment {
     }
 
     public void openFolder(String typeId, HashMap<String, String> extend) {
-        TypeFragment next = TypeFragment.newInstance(getKey(), typeId, mType.getStyle(), extend, mType.isFolder());
+        TypeFragment next = TypeFragment.newInstance(getKey(), typeId, mType.getStyle(), extend, mType.isFolder(), isHideHeader());
         FragmentTransaction ft = getChildFragmentManager().beginTransaction();
         if (getActivity() instanceof FolderHost host) host.closeFilter();
         Optional.ofNullable(getChild()).ifPresent(ft::hide);

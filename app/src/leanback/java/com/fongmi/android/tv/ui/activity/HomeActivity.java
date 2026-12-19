@@ -175,6 +175,14 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
                 onTabSelected(position);
             }
         });
+        // 首次从站点名右移到标签栏时，Leanback 选中的是第 0 项，
+        // 而选中回调只在「选中项变化」时触发——第 0 项本来就是选中项，
+        // 回调不会再走一遍，光靠选中回调会漏掉这一下。
+        // 也不能用 tabs.setOnFocusChangeListener：焦点落在子 item 上，
+        // 父 View 自己的焦点回调不会触发。这里监听整棵树的焦点变化。
+        mBinding.tabs.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+            if (isInTabs(newFocus)) applyTabFocus(mBinding.tabs.getSelectedPosition());
+        });
         mBinding.toolSearch.setOnClickListener(v -> SearchActivity.start(this));
         mBinding.toolLive.setOnClickListener(v -> LiveActivity.start(this));
         mBinding.toolKeep.setOnClickListener(v -> KeepActivity.start(this));
@@ -200,6 +208,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         mShowRecommend = show;
         mBinding.panelRecommend.setVisibility(show ? View.VISIBLE : View.GONE);
         mBinding.panelCategory.setVisibility(show ? View.GONE : View.VISIBLE);
+        // 推荐面板没有对应分类，此时不留选中标记。
+        if (mTypeAdapter != null) mTypeAdapter.setCurrent(show ? -1 : mTabIndex);
         if (show) {
             // 从分类面板返回时把列表归位，否则下一次按返回会先吃掉一次「滚到顶」，
             // 用户要按两次才退出。用 setSelectedPosition 而不是 scrollToPosition：
@@ -233,9 +243,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
      */
     private void updateFilter(Class item) {
         item.setFilter(!item.getFilter());
-        FolderFragment folder = getFolder(mTabIndex);
+        // 用 item 自己的下标，不要用 mTabIndex：调用方可能来自标签栏回调，
+        // 而 mTabIndex 是「当前正在看的分类」，两者在切换途中会短暂不一致。
+        int index = getResult().getTypes().indexOf(item);
+        FolderFragment folder = getFolder(index);
         if (folder != null) folder.toggleFilter(item.getFilter());
-        if (mTypeAdapter != null) mTypeAdapter.notifyItemRangeChanged(mTabIndex, 1);
+        if (mTypeAdapter != null && index >= 0) mTypeAdapter.notifyItemRangeChanged(index, 1);
     }
 
     @Override
@@ -252,20 +265,43 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         mTypeAdapter = new TypeAdapter(this);
         mBinding.tabs.setAdapter(mTypeAdapter);
         mTypeAdapter.addAll(types);
-        mBinding.tabs.setVisibility(types.isEmpty() ? View.GONE : View.VISIBLE);
+        // 新 adapter 从「无选中」开始，把当前分类补回去，
+        // 否则换源/改尺寸重建后，选中标记会消失。
+        mTypeAdapter.setCurrent(isRecommendPanel() ? -1 : mTabIndex);
+        // 用 INVISIBLE 而不是 GONE：GONE 不参与测量，weight=1 失效，
+        // 右侧工具图标会先靠左排，等分类回来再跳到右边。
+        mBinding.tabs.setVisibility(types.isEmpty() ? View.INVISIBLE : View.VISIBLE);
     }
 
     /**
-     * 只记住标签位置，不切面板。
+     * 焦点落在哪个标签，就切到哪个分类。
      * <p>
-     * 用选中回调切面板在 TV 上不成立：Leanback 会在标签栏获得焦点时自动选中
-     * 第一项，那一下会把首页从推荐面板顶走；而重建 adapter 又会在布局阶段
-     * 再触发一次。真正表示「我要这个分类」的是确认键，那走 onItemClick(Class)。
+     * 这里必须区分「用户选中」和「布局自己选中」：Leanback 在标签栏拿到焦点时
+     * 会自动选中第一项，adapter 重建时也会在布局阶段再触发一次。这两种都不是
+     * 用户意图，跟着切面板会让首页在启动时被顶到分类面板。
+     * 判据是标签栏有没有焦点——有焦点才是用户在标签之间移动。
      */
     private void onTabSelected(int position) {
+        if (isInTabs(getCurrentFocus())) applyTabFocus(position);
+    }
+
+    /**
+     * 焦点落在标签栏上时，真正持有焦点的是某个标签子 View，
+     * 不是 HorizontalGridView 自己，所以 hasFocus() 会给出 false。
+     */
+    private boolean isInTabs(View focus) {
+        for (View v = focus; v != null; v = v.getParent() instanceof View parent ? parent : null) {
+            if (v == mBinding.tabs) return true;
+        }
+        return false;
+    }
+
+    private void applyTabFocus(int position) {
         List<Class> types = getResult().getTypes();
         if (position < 0 || position >= types.size()) return;
+        mTabIndex = position;
         mBinding.pager.setCurrentItem(position, false);
+        showRecommend(false);
     }
 
     private void setPager() {
@@ -282,7 +318,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
             mTabIndex = 0;
             mBinding.pager.setAdapter(null);
             mBinding.tabs.setAdapter(null);
-            mBinding.tabs.setVisibility(View.GONE);
+            // INVISIBLE 而不是 GONE：分类还没回来时它也要占住 weight=1 的空间，
+            // 否则右侧工具图标会先贴左排，等数据到了再整体跳到右边。
+            mBinding.tabs.setVisibility(View.INVISIBLE);
             showRecommend(true);
             return;
         }
@@ -310,9 +348,15 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     @Override
     public void onItemClick(Class item) {
-        // 确认键选中的才是用户要进的分类。
+        // 确认键表示「我要这个分类」；已经在看的那个分类再按确认，就是开关筛选。
+        // 与 VodActivity 一致：那里同一个回调用 onItemClick 来切换筛选。
         int index = getResult().getTypes().indexOf(item);
-        if (index >= 0) mTabIndex = index;
+        if (index < 0) return;
+        if (!isRecommendPanel() && index == mTabIndex) {
+            updateFilter(item);
+            return;
+        }
+        mTabIndex = index;
         mBinding.pager.setCurrentItem(mTabIndex, false);
         showRecommend(false);
     }
@@ -729,7 +773,8 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         @Override
         public Fragment getItem(int position) {
             Class type = getResult().getTypes().get(position);
-            return FolderFragment.newInstance(getHome().getKey(), type);
+            // 首页顶栏常驻，分类网格不能再把自己当顶栏隐藏。
+            return FolderFragment.newInstance(getHome().getKey(), type, false);
         }
 
         @Override

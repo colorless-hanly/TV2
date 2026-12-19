@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    「内容正显示在这个分类下」的标记。
+    必须和 normal（black_20）拉开足够差距：原来只把它加深到 black_40，
+    焦点一离开标签栏就几乎看不出选中，用户分不清下面内容是哪个分类的。
+    这里用主色描边 + 更实的底色，焦点不在时也能一眼认出。
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="@color/black_40" />
+    <solid android:color="@color/accent_fill" />
 
     <corners android:radius="20dp" />
+
+    <stroke
+        android:width="2dp"
+        android:color="@color/accent" />
 
     <padding
         android:bottom="6dp"

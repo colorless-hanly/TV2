@@ -29,15 +29,23 @@
             android:layout_marginEnd="12dp"
             android:src="@drawable/ic_logo" />
 
-        <!-- 站点名：保留 CustomTitleView，左右键快切换源、上键刷新 -->
+        <!--
+            站点名：宽度按「五个汉字」封顶，超出的部分用跑马灯滚过去。
+            站点名长短完全由数据源决定（「玩偶哥哥 | 4K弹幕」这类长名字很常见），
+            让它 wrap_content 会把标签栏挤到很窄；封顶之后标签能多显示一两个。
+            maxWidth 给 120dp：24sp 的汉字一个约 24dp，五个即 120dp。
+            固定宽度而不是 wrap_content，是为了短名字也不抖动——
+            短名字仍只占自身宽度，maxWidth 只在上限处生效。
+        -->
         <com.fongmi.android.tv.ui.custom.CustomTitleView
             android:id="@+id/site"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
+            android:layout_marginEnd="16dp"
             android:ellipsize="marquee"
             android:focusable="false"
-            android:maxWidth="240dp"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:maxWidth="120dp"
             android:singleLine="true"
             android:text="@string/app_name"
             android:textColor="@color/white"
@@ -48,10 +56,11 @@
             容器会收到标签自身的行高，与站点名、工具图标的垂直中心对齐。
             写死 48dp 时容器比标签高，标签在容器内顶部对齐，视觉上就偏上了。
 
-            两端的渐隐由 CustomTabsView 自己绘制：系统自带的 requiresFadingEdge
-            对 RecyclerView 系无效（强度取自 View 自身滚动，而滚动在 LayoutManager 里）。
+            INVISIBLE 而不是 GONE：GONE 的 View 不参与测量，它上面的 weight=1
+            也就不生效，右侧工具图标会先靠左排；等分类数据回来切成 VISIBLE，
+            图标再被推到右边，顶栏会跳一下。INVISIBLE 始终占着位置。
         -->
-        <com.fongmi.android.tv.ui.custom.CustomTabsView
+        <androidx.leanback.widget.HorizontalGridView
             android:id="@+id/tabs"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -59,7 +68,7 @@
             android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:visibility="gone"
+            android:visibility="invisible"
             app:focusOutEnd="true"
             app:focusOutFront="true" />
 

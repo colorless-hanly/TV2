@@ -57,10 +57,21 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private boolean filterVisible;
 
     public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder) {
+        return newInstance(key, typeId, style, extend, folder, true);
+    }
+
+    /**
+     * @param hideHeader 是否允许「向下滚到第二项时隐藏顶栏」。VodActivity 的分类页
+     *                   顶栏是它自己的标签栏，隐藏后内容能占满全屏；首页顶栏常驻，
+     *                   传 false —— 否则网格会把自己当顶栏设成 INVISIBLE，
+     *                   焦点从网格上脱落，掉回站点名并触发「回推荐面板」。
+     */
+    public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder, boolean hideHeader) {
         Bundle args = new Bundle();
         args.putString("key", key);
         args.putString("typeId", typeId);
         args.putBoolean("folder", folder);
+        args.putBoolean("hideHeader", hideHeader);
         args.putParcelable("style", style);
         args.putSerializable("extend", extend);
         TypeFragment fragment = new TypeFragment();
@@ -78,6 +89,10 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     private boolean isFolder() {
         return getArguments().getBoolean("folder");
+    }
+
+    private boolean isHideHeader() {
+        return getArguments().getBoolean("hideHeader", true);
     }
 
     private Style getStyle() {
@@ -130,7 +145,9 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(8, FocusHighlight.ZOOM_FACTOR_NONE, HorizontalGridView.FOCUS_SCROLL_ALIGNED), FilterPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
-        mBinding.recycler.setHeader(getActivity(), R.id.recycler);
+        // 只有「顶栏可以收起来」的宿主才把网格登记为顶栏。首页顶栏常驻，
+        // 登记了会让网格在滚到第二项时把自己隐藏掉。
+        if (isHideHeader()) mBinding.recycler.setHeader(getActivity(), R.id.recycler);
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
     }
 
